@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuickShop</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <header class="header">
+    <h1>🛍️ QuickShop</h1>
+    <nav class="nav">
+      <button id="btn-open-login">Iniciar sesión</button>
+      <span id="user-badge" class="hidden"></span>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section id="catalogo-productos" class="catalogo" aria-label="Catálogo de productos">
+      <!-- Productos se cargan aquí -->
+    </section>
+
+    <aside id="carrito" class="carrito" aria-label="Carrito de compras">
+      <h2>🛒 Carrito</h2>
+      <ul id="carrito-items"></ul>
+      <div class="carrito-footer">
+        <span>Total:</span>
+        <strong id="carrito-total">$0</strong>
+        <button id="btn-vaciar">Vaciar carrito</button>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="login-modal">
+    <form id="login-form" method="dialog">
+      <h3>🔐 Iniciar sesión</h3>
+      <label>
+        Usuario
+        <input type="text" id="login-username" placeholder="pablo" required />
+      </label>
+      <label>
+        Contraseña
+        <input type="password" id="login-password" placeholder="1234" required />
+      </label>
+      <div class="login-actions">
+        <button id="login-submit" type="submit">Entrar</button>
+        <button id="login-cancel" type="button">Cancelar</button>
+      </div>
+      <p id="login-status" class="status"></p>
+    </form>
+  </dialog>
+
+  <footer class="footer">
+    <small>© QuickShop 2025</small>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
