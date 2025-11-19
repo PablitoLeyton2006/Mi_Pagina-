@@ -3,57 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>QuickShop</title>
+  <title>Tienda Online Mejorada</title>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
-  <header class="header">
-    <h1>🛍️ QuickShop</h1>
-    <nav class="nav">
-      <button id="btn-open-login">Iniciar sesión</button>
-      <span id="user-badge" class="hidden"></span>
-    </nav>
-  </header>
-
-  <main class="layout">
-    <section id="catalogo-productos" class="catalogo" aria-label="Catálogo de productos">
-      <!-- Productos se cargan aquí -->
-    </section>
-
-    <aside id="carrito" class="carrito" aria-label="Carrito de compras">
-      <h2>🛒 Carrito</h2>
-      <ul id="carrito-items"></ul>
-      <div class="carrito-footer">
-        <span>Total:</span>
-        <strong id="carrito-total">$0</strong>
-        <button id="btn-vaciar">Vaciar carrito</button>
+  <header>
+    <h1>Tienda Online</h1>
+    <div class="login-container">
+      <div id="login-controls">
+        <input type="text" id="username" placeholder="Usuario"/>
+        <input type="password" id="password" placeholder="Contraseña"/>
+        <button id="login-btn">Iniciar Sesión</button>
+        <button id="autocompletar-btn">Autocompletar</button>
       </div>
+      <div id="auth-controls" class="hidden">
+        <span id="user-greeting"></span>
+        <button id="logout-btn">Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <aside class="filtros">
+      <h2>Filtros</h2>
+      <input type="text" id="buscador" placeholder="Buscar producto..."/>
+      <select id="categoria">
+        <option value="all">Todas las categorías</option>
+        <option value="men's clothing">Ropa de Hombre</option>
+        <option value="women's clothing">Ropa de Mujer</option>
+        <option value="electronics">Electrónica</option>
+        <option value="jewelery">Joyería</option>
+      </select>
+    </aside>
+    <section id="catalogo-productos" class="catalogo"></section>
+    <aside id="carrito" class="carrito">
+      <h2>Carrito (<span id="contador">0</span>)</h2>
+      <ul id="lista-carrito"></ul>
+      <p>Total: $<span id="total"></span></p>
+      <button id="vaciar-carrito">Vaciar Carrito</button>
     </aside>
   </main>
-
-  <dialog id="login-modal">
-    <form id="login-form" method="dialog">
-      <h3>🔐 Iniciar sesión</h3>
-      <label>
-        Usuario
-        <input type="text" id="login-username" placeholder="pablo" required />
-      </label>
-      <label>
-        Contraseña
-        <input type="password" id="login-password" placeholder="1234" required />
-      </label>
-      <div class="login-actions">
-        <button id="login-submit" type="submit">Entrar</button>
-        <button id="login-cancel" type="button">Cancelar</button>
-      </div>
-      <p id="login-status" class="status"></p>
-    </form>
-  </dialog>
-
-  <footer class="footer">
-    <small>© QuickShop 2025</small>
-  </footer>
-
-  <script src="app.js" defer></script>
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
 </body>
 </html>

@@ -1,179 +1,186 @@
-const API_URL = 'https://fakestoreapi.com/products';
-const AUTH_URL = 'https://fakestoreapi.com/auth/login';
+const catalogo = document.getElementById('catalogo-productos');
+const listaCarrito = document.getElementById('lista-carrito');
+const totalCarrito = document.getElementById('total');
+const contadorCarrito = document.getElementById('contador');
+const toast = document.getElementById('toast');
 
-const customDescriptions = {
-  1: 'Perfecto para el día a día con estilo y comodidad.',
-  2: 'Diseño elegante y materiales duraderos.',
-  3: 'Versátil y ligero, ideal para cualquier ocasión.',
-};
+// Controles de autenticación
+const loginBtn = document.getElementById('login-btn');
+const autocompletarBtn = document.getElementById('autocompletar-btn');
+const usernameInput = document.getElementById('username');
+const passwordInput = document.getElementById('password');
+const loginControls = document.getElementById('login-controls');
+const authControls = document.getElementById('auth-controls');
+const userGreeting = document.getElementById('user-greeting');
+const logoutBtn = document.getElementById('logout-btn');
 
 const carrito = {
-  items: [],
+  items: JSON.parse(localStorage.getItem('carrito')) || [],
   agregarItem(producto) {
-    const existente = this.items.find(i => i.id === producto.id);
-    if (existente) {
-      existente.qty += 1;
-    } else {
-      this.items.push({
-        id: producto.id,
-        title: producto.title,
-        price: producto.price,
-        image: producto.image,
-        desc: customDescriptions[producto.id] || `Producto destacado de la categoría ${producto.category}`,
-        qty: 1,
-      });
-    }
+    this.items.push(producto);
+    this.guardar();
     this.renderizarCarrito();
-  },
-  quitarItem(id) {
-    this.items = this.items.filter(i => i.id !== id);
-    this.renderizarCarrito();
-  },
-  cambiarCantidad(id, delta) {
-    const item = this.items.find(i => i.id === id);
-    if (!item) return;
-    item.qty += delta;
-    if (item.qty <= 0) this.quitarItem(id);
-    else this.renderizarCarrito();
+    mostrarToast('Producto añadido al carrito');
   },
   calcularTotal() {
-    return this.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+    return this.items.reduce((sum, item) => sum + item.price, 0).toFixed(2);
   },
   renderizarCarrito() {
-    const list = document.getElementById('carrito-items');
-    const total = document.getElementById('carrito-total');
-    list.innerHTML = '';
-
+    listaCarrito.innerHTML = '';
     this.items.forEach(item => {
       const li = document.createElement('li');
-      li.className = 'carrito-item';
-      li.innerHTML = `
-        <img src="${item.image}" alt="${item.title}"/>
-        <div>
-          <div class="title">${item.title}</div>
-          <div class="qty">Cantidad: ${item.qty}</div>
-        </div>
-        <div class="price">$${item.price.toFixed(2)}</div>
-        <div>
-          <button class="remove" data-action="dec" data-id="${item.id}">-</button>
-          <button class="remove" data-action="inc" data-id="${item.id}">+</button>
-          <button class="remove" data-action="del" data-id="${item.id}">Eliminar</button>
-        </div>
-      `;
-      list.appendChild(li);
+      li.textContent = `${item.title} - $${item.price}`;
+      listaCarrito.appendChild(li);
     });
-
-    total.textContent = `$${this.calcularTotal().toFixed(2)}`;
-
-    list.querySelectorAll('button.remove').forEach(btn => {
-      const id = Number(btn.dataset.id);
-      const action = btn.dataset.action;
-      btn.addEventListener('click', () => {
-        if (action === 'dec') carrito.cambiarCantidad(id, -1);
-        if (action === 'inc') carrito.cambiarCantidad(id, +1);
-        if (action === 'del') carrito.quitarItem(id);
-      });
-    });
+    totalCarrito.textContent = this.calcularTotal();
+    contadorCarrito.textContent = this.items.length;
+  },
+  vaciar() {
+    this.items = [];
+    this.guardar();
+    this.renderizarCarrito();
+    mostrarToast('Carrito vaciado');
+  },
+  guardar() {
+    localStorage.setItem('carrito', JSON.stringify(this.items));
   }
 };
 
+document.getElementById('vaciar-carrito').addEventListener('click', () => carrito.vaciar());
+
+function mostrarToast(mensaje) {
+  toast.textContent = mensaje;
+  toast.style.display = 'block';
+  setTimeout(() => toast.style.display = 'none', 2000);
+}
+
+function updateAuthUI(){
+  const token = localStorage.getItem('token');
+  const user = localStorage.getItem('user');
+  if(token && user){
+    loginControls.classList.add('hidden');
+    authControls.classList.remove('hidden');
+    userGreeting.textContent = `Hola, ${user}`;
+  } else {
+    loginControls.classList.remove('hidden');
+    authControls.classList.add('hidden');
+    userGreeting.textContent = '';
+  }
+}
+
 async function cargarProductos() {
-  const contenedor = document.getElementById('catalogo-productos');
-  contenedor.innerHTML = '<p>Cargando productos...</p>';
+  const respuesta = await fetch('https://fakestoreapi.com/products');
+  const productos = await respuesta.json();
+  renderizarProductos(productos);
 
-  try {
-    const res = await fetch(API_URL);
-    const productos = await res.json();
+  // Filtros y buscador
+  document.getElementById('categoria').addEventListener('change', () => {
+    filtrarYBuscar(productos);
+  });
+  document.getElementById('buscador').addEventListener('input', () => {
+    filtrarYBuscar(productos);
+  });
+}
 
-    contenedor.innerHTML = '';
-    productos.forEach(p => {
-      const card = document.createElement('article');
-      card.className = 'card';
-      const desc = customDescriptions[p.id] || `Producto destacado de la categoría ${p.category}`;
-
-      card.innerHTML = `
-        <img src="${p.image}" alt="${p.title}"/>
-        <h3>${p.title}</h3>
-        <p class="desc">${desc}</p>
-        <div class="price">$${p.price.toFixed(2)}</div>
-        <button data-id="${p.id}">Añadir al carrito</button>
-      `;
-
-      card.querySelector('button').addEventListener('click', () => carrito.agregarItem(p));
-      contenedor.appendChild(card);
-    });
-  } catch (err) {
-    contenedor.innerHTML = '<p>Error al cargar productos. Intenta nuevamente.</p>';
-    console.error(err);
+function descripcionPara(p){
+  const cat = (p.category || '').toLowerCase();
+  if(cat.includes("men")){
+    return "Ropa masculina: diseño resistente y cómodo para el día a día.";
   }
-}
-
-async function login(username, password) {
-  const status = document.getElementById('login-status');
-  status.textContent = 'Validando...';
-
-  try {
-    const res = await fetch(AUTH_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    if (!res.ok) throw new Error('Credenciales inválidas');
-    const data = await res.json();
-    localStorage.setItem('qs_token', data.token);
-    localStorage.setItem('qs_user', username);
-    status.textContent = 'Sesión iniciada ✔';
-    mostrarUsuario(username);
-    setTimeout(() => document.getElementById('login-modal').close(), 500);
-  } catch (e) {
-    status.textContent = 'Error de inicio de sesión. Verifica tus datos.';
+  if(cat.includes("women") || cat.includes("women's")){
+    return "Ropa para mujer: estilo moderno y comodidad pensada para ti.";
   }
+  if(cat.includes("elect")){
+    return "Electrónica: tecnología confiable para tu hogar y oficina.";
+  }
+  if(cat.includes("jewel")){
+    return "Joyería: piezas elegantes y con acabado de calidad.";
+  }
+  return "Descripción no disponible.";
 }
 
-function mostrarUsuario(username) {
-  const badge = document.getElementById('user-badge');
-  badge.textContent = `Conectado: ${username}`;
-  badge.classList.remove('hidden');
-}
-
-function restoreSession() {
-  const token = localStorage.getItem('qs_token');
-  const user = localStorage.getItem('qs_user');
-  if (token && user) mostrarUsuario(user);
-}
-
-function initUI() {
-  document.getElementById('btn-vaciar').addEventListener('click', () => {
-    carrito.items = [];
-    carrito.renderizarCarrito();
+function renderizarProductos(productos) {
+  catalogo.innerHTML = '';
+  productos.forEach(prod => {
+    const tarjeta = document.createElement('div');
+    tarjeta.className = 'producto';
+    tarjeta.innerHTML = `
+      <img src="${prod.image}" alt="${prod.title}">
+      <h3>${prod.title}</h3>
+        <p class="price">$${prod.price}</p>
+        <p class="desc">Descripción: ${descripcionPara(prod)}</p>
+      <button>Añadir al carrito</button>
+    `;
+    tarjeta.querySelector('button').addEventListener('click', () => {
+      carrito.agregarItem(prod);
+    });
+    catalogo.appendChild(tarjeta);
   });
-
-  const modal = document.getElementById('login-modal');
-  const btnOpen = document.getElementById('btn-open-login');
-  const btnCancel = document.getElementById('login-cancel');
-  const btnAutofill = document.getElementById('login-autofill');
-  const form = document.getElementById('login-form');
-
-  btnOpen.addEventListener('click', () => modal.showModal());
-  btnCancel.addEventListener('click', () => modal.close());
-
-  btnAutofill.addEventListener('click', () => {
-    document.getElementById('login-username').value = 'johnd';
-    document.getElementById('login-password').value = 'm38rmF$';
-  });
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const username = document.getElementById('login-username').value.trim();
-    const password = document.getElementById('login-password').value.trim();
-    if (!username || !password) return;
-    login(username, password);
-  });
-
-  restoreSession();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  initUI();
-  cargarProductos();
+function filtrarYBuscar(productos) {
+  const categoria = document.getElementById('categoria').value;
+  const texto = document.getElementById('buscador').value.toLowerCase();
+  let filtrados = productos.filter(p => (categoria === 'all' || p.category === categoria));
+  filtrados = filtrados.filter(p => p.title.toLowerCase().includes(texto));
+  renderizarProductos(filtrados);
+}
+
+// Login y Autocompletar
+autocompletarBtn.addEventListener('click', () => {
+  usernameInput.value = 'mor_2314';
+  passwordInput.value = '83r5^_';
 });
+
+// Login mejorado: validación, feedback y persistencia
+loginBtn.addEventListener('click', async () => {
+  const username = usernameInput.value.trim();
+  const password = passwordInput.value.trim();
+  if(!username || !password){
+    mostrarToast('Por favor completa usuario y contraseña');
+    return;
+  }
+
+  loginBtn.disabled = true;
+  const prevText = loginBtn.textContent;
+  loginBtn.textContent = 'Iniciando...';
+
+  try {
+    const res = await fetch('https://fakestoreapi.com/auth/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    const data = await res.json();
+    if(data.token) {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', username);
+      mostrarToast('Inicio de sesión exitoso');
+      updateAuthUI();
+    } else {
+      mostrarToast('Usuario o contraseña incorrectos');
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarToast('Error en la conexión');
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = prevText;
+  }
+});
+
+// Enter para inputs
+[usernameInput, passwordInput].forEach(inp => {
+  inp.addEventListener('keydown', (e) => { if(e.key === 'Enter') loginBtn.click(); });
+});
+
+logoutBtn.addEventListener('click', () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  updateAuthUI();
+  mostrarToast('Sesión cerrada');
+});
+
+cargarProductos();
+carrito.renderizarCarrito();
+updateAuthUI();
